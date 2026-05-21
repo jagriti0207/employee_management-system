@@ -1,0 +1,137 @@
+<!-- templates/index.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <form class="d-flex search-bar" action="{{ url_for('search') }}" method="get">
+            <input class="form-control me-2" type="search" name="q" placeholder="Search employees..." value="{{ search_query if search_query else '' }}">
+            <button class="btn btn-outline-primary" type="submit"><i class="fas fa-search"></i></button>
+            {% if search_query %}
+                <a href="{{ url_for('index') }}" class="btn btn-outline-secondary ms-2"><i class="fas fa-times"></i></a>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card card-stats bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Total Employees</h5>
+                        <h2>{{ employees|length }}</h2>
+                    </div>
+                    <i class="fas fa-users fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card card-stats bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Active Employees</h5>
+                        <h2>{{ employees|selectattr('status', 'equalto', 'Active')|list|length }}</h2>
+                    </div>
+                    <i class="fas fa-user-check fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card card-stats bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Departments</h5>
+                        <h2>{{ employees|map(attribute='department')|unique|list|length }}</h2>
+                    </div>
+                    <i class="fas fa-building fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card card-stats bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Total Salary</h5>
+                        <h2>${{ "{:,.0f}".format(employees|sum(attribute='salary')|default(0)) }}</h2>
+                    </div>
+                    <i class="fas fa-dollar-sign fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Employees Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="fas fa-table me-2"></i>Employee List
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Department</th>
+                        <th>Position</th>
+                        <th>Status</th>
+                        <th>Salary</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emp in employees %}
+                    <tr>
+                        <td>{{ emp.id }}</td>
+                        <td>{{ emp.first_name }} {{ emp.last_name }}</td>
+                        <td>{{ emp.email }}</td>
+                        <td>{{ emp.phone or '-' }}</td>
+                        <td>{{ emp.department or '-' }}</td>
+                        <td>{{ emp.position or '-' }}</td>
+                        <td>
+                            <span class="badge {% if emp.status == 'Active' %}bg-success{% elif emp.status == 'On Leave' %}bg-warning{% else %}bg-secondary{% endif %}">
+                                {{ emp.status }}
+                            </span>
+                        </td>
+                        <td>${{ "{:,.2f}".format(emp.salary) if emp.salary else '-' }}</td>
+                        <td>
+                            <a href="{{ url_for('edit_employee', id=emp.id) }}" class="btn btn-sm btn-primary btn-action">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <button onclick="confirmDelete({{ emp.id }}, '{{ emp.first_name }} {{ emp.last_name }}')" class="btn btn-sm btn-danger btn-action">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center">No employees found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmDelete(id, name) {
+    if (confirm(`Are you sure you want to delete employee: ${name}?`)) {
+        window.location.href = `/delete/${id}`;
+    }
+}
+</script>
+{% endblock %}
